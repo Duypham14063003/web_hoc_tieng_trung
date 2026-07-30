@@ -1,7 +1,7 @@
 import "./globals.css";
 import type { Metadata } from "next";
 export const metadata: Metadata = {
-  title: "ChinesePro – Học tiếng Trung hiện đại",
+  title: "Mingtian Laoshi – Học tiếng Trung hiện đại",
   description: "Nền tảng học tiếng Trung demo",
 };
 export default function RootLayout({

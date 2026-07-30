@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import heroBackground from "@/assets/hero-bg.png";
 import dashboardBackground from "@/assets/dashboard-bg.png";
 import courseBackground from "@/assets/course-bg.png";
+import { FloatingHanzi } from "@/components/shared/FloatingHanzi";
 
 export type AppBackgroundVariant = "hero" | "dashboard" | "course";
 
@@ -44,7 +45,16 @@ export function AppBackground({
           className="pointer-events-none absolute inset-0 -z-10 bg-white/[0.18]"
         />
       )}
-      <div className="relative z-10">{children}</div>
+      {variant !== "hero" && <FloatingHanzi variant={variant} />}
+      <div
+        className={
+          variant === "hero"
+            ? "relative z-10"
+            : "app-background-content relative"
+        }
+      >
+        {children}
+      </div>
     </div>
   );
 }
