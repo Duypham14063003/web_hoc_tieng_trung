@@ -10,7 +10,13 @@ import type {
   Choice,
 } from "@/types";
 import { PageHeader } from "@/components/shared/ui";
-import { CheckCircle2, XCircle, Printer, RotateCcw } from "lucide-react";
+import {
+  ArrowLeft,
+  CheckCircle2,
+  XCircle,
+  Printer,
+  RotateCcw,
+} from "lucide-react";
 export default function Result() {
   const { id } = useParams<{ id: string }>();
   const params = useSearchParams();
@@ -47,6 +53,12 @@ export default function Result() {
   if (!data) return <div className="page">Đang tải kết quả...</div>;
   return (
     <div className="page">
+      <button
+        className="btn btn-ghost mb-4 pl-0"
+        onClick={() => router.push(`/student/exercises/${id}`)}
+      >
+        <ArrowLeft size={16} /> Quay lại bài tập
+      </button>
       <PageHeader
         title="Kết quả bài tập"
         description={data.e.title}

@@ -1,10 +1,18 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import type { Choice, Exercise, Question } from "@/types";
 import { db } from "@/lib/db";
 import { toast } from "sonner";
-import { ArrowLeft, ArrowRight, Clock3, Send } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  BookOpenText,
+  Clock3,
+  Lightbulb,
+  Send,
+} from "lucide-react";
+import { isPublished } from "@/lib/utils";
 export default function TakeExercise() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
@@ -14,13 +22,14 @@ export default function TakeExercise() {
   const [current, setCurrent] = useState(0);
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [time, setTime] = useState(0);
-  const draftKey = `chinesepro-exercise-draft-${id}`;
+  const submittedRef = useRef(false);
+  const draftKey = `Mingtian Laoshi-exercise-draft-${id}`;
   useEffect(() => {
     Promise.all([
       db.exercises.get(id),
       db.questions.where("exerciseId").equals(id).sortBy("orderIndex"),
     ]).then(async ([e, q]) => {
-      setExercise(e);
+      setExercise(e && isPublished(e.status) ? e : undefined);
       setQuestions(q);
       setTime((e?.durationMinutes ?? 15) * 60);
       const c = await db.choices
@@ -46,7 +55,8 @@ export default function TakeExercise() {
     return () => clearInterval(t);
   }, [time, questions.length]);
   async function submit() {
-    if (!exercise) return;
+    if (!exercise || submittedRef.current) return;
+    submittedRef.current = true;
     const attemptId = crypto.randomUUID();
     let correct = 0;
     const aa = questions.map((q) => {
@@ -81,8 +91,24 @@ export default function TakeExercise() {
     toast.success("Đã nộp bài");
     router.push(`/student/exercises/${id}/result?attempt=${attemptId}`);
   }
-  if (!exercise || !questions.length)
-    return <div className="page">Đang tải bài tập...</div>;
+  useEffect(() => {
+    if (time === 0 && questions.length && exercise && !submittedRef.current) {
+      toast.info("Hết giờ, bài làm đang được nộp tự động");
+      void submit();
+    }
+  }, [time, questions.length, exercise]);
+  if (!exercise) return <div className="page">Đang tải bài tập...</div>;
+  if (!questions.length)
+    return (
+      <div className="page">
+        <div className="card mx-auto max-w-xl p-10 text-center">
+          <h1 className="text-xl font-bold">Bài tập chưa có câu hỏi</h1>
+          <p className="muted mt-3 text-sm">
+            Nội dung bài tập đang được cập nhật. Vui lòng quay lại sau.
+          </p>
+        </div>
+      </div>
+    );
   const q = questions[current];
   const qChoices = choices.filter((c) => c.questionId === q.id);
   function selectAnswer(questionId: string, choiceId: string) {
@@ -92,6 +118,12 @@ export default function TakeExercise() {
   }
   return (
     <div className="page">
+      <button
+        className="btn btn-ghost mb-4 pl-0"
+        onClick={() => router.push("/student/exercises")}
+      >
+        <ArrowLeft size={16} /> Quay lại danh sách HSK
+      </button>
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold">{exercise.title}</h1>
@@ -126,7 +158,28 @@ export default function TakeExercise() {
           </button>
         </aside>
         <div className="card p-7">
-          <p className="muted text-sm">Câu hỏi {current + 1}</p>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="muted text-sm">Câu hỏi {current + 1}</p>
+            <span className="hsk-question-type">
+              <BookOpenText size={14} /> {questionTypeLabel(q.questionType)}
+            </span>
+          </div>
+          {q.passage && (
+            <div className="hsk-passage-card">
+              <div className="hsk-passage-heading">
+                <BookOpenText size={18} />
+                <div>
+                  <b>Đọc đoạn văn</b>
+                  <small>
+                    {q.questionType === "cloze-passage"
+                      ? "Xác định nghĩa và loại từ phù hợp với vị trí trống."
+                      : "Đọc toàn bộ ngữ cảnh trước khi chọn cách giải thích."}
+                  </small>
+                </div>
+              </div>
+              <p>{q.passage}</p>
+            </div>
+          )}
           <h2 className="mt-5 text-xl font-bold leading-8">{q.questionText}</h2>
           <div className="mt-7 space-y-3">
             {qChoices.map((c) => (
@@ -141,6 +194,16 @@ export default function TakeExercise() {
                 {c.content}
               </button>
             ))}
+          </div>
+          <div className="hsk-question-tip">
+            <Lightbulb size={16} />
+            <span>
+              {q.questionType === "cloze-passage"
+                ? "Thử đặt từng đáp án vào chỗ trống và đọc lại cả câu."
+                : q.questionType === "reading-comprehension"
+                  ? "Đối chiếu từ được hỏi với câu trước và câu sau trong đoạn văn."
+                  : "Đọc kỹ câu hỏi trước khi chọn đáp án."}
+            </span>
           </div>
           <div className="mt-10 flex justify-between">
             <button
@@ -162,4 +225,14 @@ export default function TakeExercise() {
       </div>
     </div>
   );
+}
+
+function questionTypeLabel(type: Question["questionType"]): string {
+  const labels: Record<Question["questionType"], string> = {
+    "multiple-choice": "Trắc nghiệm",
+    "fill-blank": "Điền từ",
+    "cloze-passage": "Đục lỗ đoạn văn",
+    "reading-comprehension": "Đọc hiểu từ gạch chân",
+  };
+  return labels[type];
 }

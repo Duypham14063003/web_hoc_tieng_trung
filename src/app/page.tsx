@@ -9,6 +9,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
+import logo from "@/assets/logo.png";
 import { AppBackground } from "@/components/shared/AppBackground";
 export default function Home() {
   const router = useRouter();
@@ -16,10 +17,7 @@ export default function Home() {
     <AppBackground variant="hero" className="min-h-screen">
       <header className="mx-auto flex max-w-6xl items-center justify-between px-6 py-5">
         <div className="brand p-0">
-          <span className="brand-mark">
-            <Sparkles size={18} />
-          </span>
-          ChinesePro
+          <img className="brand-logo" src={logo.src} alt="Mingtian Laoshi" />
         </div>
         <nav className="hidden gap-8 text-sm font-semibold text-slate-600 md:flex">
           <a href="#features">Tính năng</a>
@@ -143,7 +141,7 @@ export default function Home() {
         </section>
       </main>
       <footer className="border-t border-slate-200 bg-white py-8 text-center text-sm text-slate-500">
-        © 2026 ChinesePro. Học tiếng Trung thông minh hơn.
+        © 2026 Mingtian Laoshi. Học tiếng Trung thông minh hơn.
       </footer>
     </AppBackground>
   );

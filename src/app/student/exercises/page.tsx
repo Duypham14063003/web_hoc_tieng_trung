@@ -9,7 +9,11 @@ export default function Exercises() {
   const [items, setItems] = useState<Exercise[]>([]);
   const router = useRouter();
   useEffect(() => {
-    db.exercises.toArray().then(setItems);
+    db.exercises
+      .toArray()
+      .then((rows) =>
+        setItems(rows.filter((exercise) => exercise.status === "active")),
+      );
   }, []);
   return (
     <div className="page">

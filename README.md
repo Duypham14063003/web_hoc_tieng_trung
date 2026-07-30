@@ -1,4 +1,4 @@
-# ChinesePro Demo
+# Mingtian Laoshi Demo
 
 Website demo hỗ trợ trung tâm dạy tiếng Trung, chạy hoàn toàn trên trình duyệt với IndexedDB và không cần backend.
 
@@ -16,7 +16,7 @@ Mở `http://localhost:3000`.
 - Học viên: `student@demo.vn` / `123456`
 - Quản trị viên: `admin@demo.vn` / `123456`
 
-Lần đầu mở app sẽ tự seed dữ liệu. Dữ liệu được giữ qua reload. Để reset, mở DevTools > Application > IndexedDB và xóa database `chinesepro-demo`, hoặc chạy `indexedDB.deleteDatabase('chinesepro-demo')` trong console.
+Lần đầu mở app sẽ tự seed dữ liệu. Dữ liệu được giữ qua reload. Để reset, mở DevTools > Application > IndexedDB và xóa database `Mingtian Laoshi-demo`, hoặc chạy `indexedDB.deleteDatabase('Mingtian Laoshi-demo')` trong console.
 
 ## Đã triển khai
 
@@ -35,4 +35,5 @@ Không có AI/backend thật. Điểm luyện nói là dữ liệu mô phỏng. 
 ## Công nghệ
 
 Next.js App Router, TypeScript, Tailwind CSS, Dexie.js, React Hook Form/Zod dependencies, Recharts, Lucide React, Sonner, Zustand và MediaRecorder/Web Speech API.
+
 # web_hoc_tieng_trung

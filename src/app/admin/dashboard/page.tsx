@@ -14,6 +14,7 @@ import {
 import { Users, BookOpen, CheckSquare, TrendingUp } from "lucide-react";
 import { db } from "@/lib/db";
 import { PageHeader } from "@/components/shared/ui";
+import { showUnderDevelopment } from "@/components/shared/FeatureDialog";
 export default function AdminDashboard() {
   const [counts, setCounts] = useState([0, 0, 0, 0]);
   useEffect(() => {
@@ -33,8 +34,15 @@ export default function AdminDashboard() {
     <div className="page">
       <PageHeader
         title="Tổng quan hệ thống"
-        description="Theo dõi hoạt động học tập trên ChinesePro."
-        action={<button className="btn btn-soft">Tháng này</button>}
+        description="Theo dõi hoạt động học tập trên Mingtian Laoshi."
+        action={
+          <button
+            className="btn btn-soft"
+            onClick={() => showUnderDevelopment("Bộ lọc khoảng thời gian")}
+          >
+            Tháng này
+          </button>
+        }
       />
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {[

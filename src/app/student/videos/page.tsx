@@ -1,17 +1,22 @@
 "use client";
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import type { Video } from "@/types";
 import { db } from "@/lib/db";
 import { PageHeader, SearchInput } from "@/components/shared/ui";
 import { PlayCircle } from "lucide-react";
-import { toast } from "sonner";
 import { AppBackground } from "@/components/shared/AppBackground";
+import { SafeImage } from "@/components/shared/SafeImage";
 export default function Videos() {
   const [videos, setVideos] = useState<Video[]>([]);
   const [q, setQ] = useState("");
-  const [selected, setSelected] = useState<Video>();
+  const router = useRouter();
   useEffect(() => {
-    db.videos.toArray().then(setVideos);
+    db.videos
+      .toArray()
+      .then((rows) =>
+        setVideos(rows.filter((video) => video.status === "active")),
+      );
   }, []);
   return (
     <AppBackground variant="course" className="min-h-[calc(100vh-72px)]">
@@ -32,10 +37,10 @@ export default function Videos() {
               <button
                 className="card overflow-hidden text-left"
                 key={v.id}
-                onClick={() => setSelected(v)}
+                onClick={() => router.push(`/student/videos/${v.id}`)}
               >
                 <div className="relative">
-                  <img
+                  <SafeImage
                     src={v.thumbnailUrl}
                     className="h-40 w-full object-cover"
                     alt=""
@@ -51,33 +56,6 @@ export default function Videos() {
               </button>
             ))}
         </div>
-        {selected && (
-          <div className="fixed inset-0 z-40 grid place-items-center bg-slate-950/60 p-4">
-            <div className="card w-full max-w-3xl overflow-hidden">
-              <video
-                className="w-full bg-black"
-                controls
-                autoPlay
-                src={selected.videoUrl}
-              />
-              <div className="flex items-center justify-between p-5">
-                <div>
-                  <h2 className="font-bold">{selected.title}</h2>
-                  <p className="muted mt-1 text-sm">{selected.description}</p>
-                </div>
-                <button
-                  className="btn btn-primary"
-                  onClick={() => {
-                    setSelected(undefined);
-                    toast.success("Đã hoàn thành bài học");
-                  }}
-                >
-                  Đánh dấu hoàn thành
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
       </div>
     </AppBackground>
   );

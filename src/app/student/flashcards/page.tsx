@@ -17,12 +17,14 @@ export default function Flashcards() {
       db.flashcards.toArray(),
     ]);
     setSets(
-      setRows.map((set) => ({
-        ...set,
-        learned: cardRows.filter(
-          (card: Flashcard) => card.setId === set.id && card.learnedCount > 0,
-        ).length,
-      })),
+      setRows
+        .filter((set) => set.status === "active")
+        .map((set) => ({
+          ...set,
+          learned: cardRows.filter(
+            (card: Flashcard) => card.setId === set.id && card.learnedCount > 0,
+          ).length,
+        })),
     );
   }
   useEffect(() => {

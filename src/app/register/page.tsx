@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { initializeDatabase, db } from "@/lib/db";
 import { toast, Toaster } from "sonner";
+import logo from "@/assets/logo.png";
 export default function Register() {
   const router = useRouter();
   const [form, setForm] = useState({
@@ -41,7 +42,7 @@ export default function Register() {
       <Toaster />
       <form onSubmit={submit} className="card w-full max-w-lg p-8">
         <div className="brand justify-center p-0">
-          <span className="brand-mark">中</span>ChinesePro
+          <img className="brand-logo" src={logo.src} alt="Mingtian Laoshi" />
         </div>
         <h1 className="mt-7 text-2xl font-bold">Tạo tài khoản học viên</h1>
         <p className="muted mt-2 text-sm">

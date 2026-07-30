@@ -30,6 +30,7 @@ const initialForm: FormState = {
   description: "",
   level: "HSK 1",
   category: "Từ vựng",
+  status: "active",
   hanzi: "",
   pinyin: "",
   meaning: "",
@@ -43,6 +44,7 @@ const initialForm: FormState = {
   duration: "10",
   durationMinutes: "15",
   passingScore: "60",
+  exerciseType: "multiple-choice",
   questionText: "",
   explanation: "",
   correctLabel: "A",
@@ -106,7 +108,11 @@ export function AdminManager({ kind }: { kind: Kind }) {
 
   function openCreate() {
     setEditingId(undefined);
-    setForm(initialForm);
+    setForm({
+      ...initialForm,
+      courseId: String(courses[0]?.id ?? ""),
+      lessonId: String(lessons[0]?.id ?? ""),
+    });
     setShowCreate(true);
   }
 
@@ -125,6 +131,8 @@ export function AdminManager({ kind }: { kind: Kind }) {
       duration: String(row.duration ?? "10"),
       durationMinutes: String(row.durationMinutes ?? "15"),
       passingScore: String(row.passingScore ?? "60"),
+      exerciseType: String(row.exerciseType ?? "multiple-choice"),
+      status: String(row.status ?? "active"),
       courseId: String(row.courseId ?? current.courseId),
       lessonId: String(row.lessonId ?? current.lessonId),
     }));
@@ -163,24 +171,10 @@ export function AdminManager({ kind }: { kind: Kind }) {
         description: form.description,
         level: form.level,
         category: form.category,
-        totalCards: 1,
+        totalCards: 0,
         createdBy: "u-admin",
         createdAt,
-        status: "active",
-      });
-      await db.flashcards.add({
-        id: crypto.randomUUID(),
-        setId,
-        hanzi: form.hanzi,
-        pinyin: form.pinyin,
-        meaning: form.meaning,
-        exampleChinese: form.exampleChinese,
-        exampleVietnamese: form.exampleVietnamese,
-        imageUrl: "",
-        audioUrl: "",
-        isFavorite: false,
-        learnedCount: 0,
-        createdAt,
+        status: form.status as "active" | "draft",
       });
     }
     if (kind === "videos") {
@@ -194,7 +188,7 @@ export function AdminManager({ kind }: { kind: Kind }) {
           form.thumbnailUrl || courses[0]?.thumbnailUrl?.toString() || "",
         duration: Number(form.duration) || 10,
         orderIndex: 99,
-        status: "active" as const,
+        status: form.status as "active" | "draft",
         createdAt,
       };
       if (editingId) await db.videos.update(editingId, video);
@@ -210,6 +204,7 @@ export function AdminManager({ kind }: { kind: Kind }) {
         email: form.email,
         phone: form.phone,
         level: form.level,
+        status: form.status as "active" | "locked",
       };
       if (editingId) await db.users.update(editingId, student);
       else
@@ -219,7 +214,7 @@ export function AdminManager({ kind }: { kind: Kind }) {
           password: form.password,
           role: "student",
           avatarUrl: "https://i.pravatar.cc/100?img=12",
-          status: "active",
+          status: form.status as "active" | "locked",
           createdAt,
         });
     }
@@ -229,6 +224,7 @@ export function AdminManager({ kind }: { kind: Kind }) {
         description: form.description,
         level: form.level,
         thumbnailUrl: form.thumbnailUrl,
+        status: form.status as "active" | "draft",
       };
       if (editingId) await db.courses.update(editingId, course);
       else
@@ -238,7 +234,7 @@ export function AdminManager({ kind }: { kind: Kind }) {
           progress: 0,
           totalLessons: 0,
           completedLessons: 0,
-          status: "active",
+          status: form.status as "active" | "draft",
           createdAt,
         });
     }
@@ -248,48 +244,28 @@ export function AdminManager({ kind }: { kind: Kind }) {
           title: form.title,
           description: form.description,
           level: form.level,
+          courseId: form.courseId || undefined,
+          exerciseType: form.exerciseType,
           durationMinutes: Number(form.durationMinutes) || 15,
           passingScore: Number(form.passingScore) || 60,
+          status: form.status as "active" | "draft",
         });
       } else {
         const exerciseId = crypto.randomUUID();
-        const questionId = crypto.randomUUID();
         await db.exercises.add({
           id: exerciseId,
+          courseId: form.courseId || undefined,
           title: form.title,
           description: form.description,
           level: form.level,
-          exerciseType: "Trắc nghiệm",
+          exerciseType: form.exerciseType,
           durationMinutes: Number(form.durationMinutes) || 15,
-          totalQuestions: 1,
+          totalQuestions: 0,
           passingScore: Number(form.passingScore) || 60,
-          status: "active",
+          status: form.status as "active" | "draft",
           createdBy: "u-admin",
           createdAt,
         });
-        await db.questions.add({
-          id: questionId,
-          exerciseId,
-          orderIndex: 1,
-          questionType: "multiple-choice",
-          passage: "",
-          questionText: form.questionText || "Chọn đáp án đúng.",
-          audioUrl: "",
-          imageUrl: "",
-          explanation: form.explanation,
-          score: 100,
-        });
-        await db.choices.bulkAdd(
-          [form.choiceA, form.choiceB, form.choiceC, form.choiceD].map(
-            (content, index) => ({
-              id: crypto.randomUUID(),
-              questionId,
-              label: String.fromCharCode(65 + index),
-              content,
-              isCorrect: form.correctLabel === String.fromCharCode(65 + index),
-            }),
-          ),
-        );
       }
     }
     setShowCreate(false);
@@ -376,6 +352,17 @@ export function AdminManager({ kind }: { kind: Kind }) {
                         router.push(`/admin/exercises/${String(row.id)}`)
                       }
                       aria-label="Xem câu hỏi"
+                    >
+                      <Eye size={16} />
+                    </button>
+                  )}
+                  {kind === "courses" && (
+                    <button
+                      className="btn btn-soft mr-2 p-2 text-xs"
+                      onClick={() =>
+                        router.push(`/admin/courses/${String(row.id)}`)
+                      }
+                      aria-label="Xem bài học"
                     >
                       <Eye size={16} />
                     </button>
@@ -467,7 +454,9 @@ function CreateDialog({
           <div>
             <h2 className="text-xl font-bold">Thêm {title.toLowerCase()}</h2>
             <p className="muted mt-1 text-sm">
-              Thông tin sẽ được lưu ngay vào IndexedDB.
+              {kind === "flashcards" || kind === "exercises"
+                ? "Lưu thông tin trước, sau đó thêm nội dung chi tiết ở trang quản lý."
+                : "Thông tin sẽ được lưu ngay vào IndexedDB."}
             </p>
           </div>
           <button type="button" className="btn btn-ghost p-2" onClick={onClose}>
@@ -482,6 +471,7 @@ function CreateDialog({
               {field("phone", "Số điện thoại", "tel", false)}
               {field("password", "Mật khẩu", "password")}
               {field("level", "Trình độ")}
+              <StudentStatusField value={form.status} update={update} />
             </>
           )}
           {kind === "courses" && (
@@ -490,6 +480,7 @@ function CreateDialog({
               {field("level", "HSK level")}
               {field("description", "Mô tả")}
               {field("thumbnailUrl", "Thumbnail URL", "url", false)}
+              <StatusField value={form.status} update={update} />
             </>
           )}
           {kind === "flashcards" && (
@@ -498,11 +489,7 @@ function CreateDialog({
               {field("level", "HSK level", "text")}
               {field("description", "Mô tả")}
               {field("category", "Chủ đề")}
-              {field("hanzi", "Chữ Hán")}
-              {field("pinyin", "Pinyin")}
-              {field("meaning", "Nghĩa tiếng Việt")}
-              {field("exampleChinese", "Ví dụ tiếng Trung")}
-              {field("exampleVietnamese", "Nghĩa câu ví dụ")}
+              <StatusField value={form.status} update={update} />
             </>
           )}
           {kind === "videos" && (
@@ -527,6 +514,7 @@ function CreateDialog({
                 onChange={(value) => update("lessonId", value)}
               />
               {field("thumbnailUrl", "Thumbnail URL", "url", false)}
+              <StatusField value={form.status} update={update} />
             </>
           )}
           {kind === "exercises" && (
@@ -534,29 +522,32 @@ function CreateDialog({
               {field("title", "Tên bài tập")}
               {field("level", "HSK level")}
               {field("description", "Mô tả")}
-              {field("durationMinutes", "Thời gian (phút)", "number")}
-              {field("passingScore", "Điểm đạt", "number")}
-              {field("questionText", "Câu hỏi")}
-              {field("choiceA", "Đáp án A")}
-              {field("choiceB", "Đáp án B")}
-              {field("choiceC", "Đáp án C")}
-              {field("choiceD", "Đáp án D")}
+              <SelectField
+                label="Khóa học"
+                value={form.courseId}
+                options={courses}
+                onChange={(value) => update("courseId", value)}
+              />
               <label className="block text-sm font-semibold">
-                Đáp án đúng
+                Dạng bài
                 <select
                   className="input mt-2"
-                  value={form.correctLabel}
+                  value={form.exerciseType}
                   onChange={(event) =>
-                    update("correctLabel", event.target.value)
+                    update("exerciseType", event.target.value)
                   }
                 >
-                  <option>A</option>
-                  <option>B</option>
-                  <option>C</option>
-                  <option>D</option>
+                  <option value="multiple-choice">Trắc nghiệm</option>
+                  <option value="fill-blank">Điền từ</option>
+                  <option value="cloze-passage">Đục lỗ đoạn văn</option>
+                  <option value="reading-comprehension">
+                    Đọc hiểu từ gạch chân
+                  </option>
                 </select>
               </label>
-              {field("explanation", "Giải thích", "text", false)}
+              {field("durationMinutes", "Thời gian (phút)", "number")}
+              {field("passingScore", "Điểm đạt", "number")}
+              <StatusField value={form.status} update={update} />
             </>
           )}
         </div>
@@ -593,6 +584,50 @@ function SelectField({
             {String(option.title ?? option.id)}
           </option>
         ))}
+      </select>
+    </label>
+  );
+}
+
+function StatusField({
+  value,
+  update,
+}: {
+  value: string;
+  update: (key: string, value: string) => void;
+}) {
+  return (
+    <label className="block text-sm font-semibold">
+      Trạng thái
+      <select
+        className="input mt-2"
+        value={value}
+        onChange={(event) => update("status", event.target.value)}
+      >
+        <option value="active">Đã công bố</option>
+        <option value="draft">Bản nháp</option>
+      </select>
+    </label>
+  );
+}
+
+function StudentStatusField({
+  value,
+  update,
+}: {
+  value: string;
+  update: (key: string, value: string) => void;
+}) {
+  return (
+    <label className="block text-sm font-semibold">
+      Trạng thái
+      <select
+        className="input mt-2"
+        value={value}
+        onChange={(event) => update("status", event.target.value)}
+      >
+        <option value="active">Đang hoạt động</option>
+        <option value="locked">Đã khóa</option>
       </select>
     </label>
   );

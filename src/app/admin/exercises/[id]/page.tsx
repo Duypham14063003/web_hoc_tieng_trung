@@ -3,12 +3,14 @@
 import { useEffect, useState } from "react";
 import { ArrowLeft, Edit3, Plus, Save, Trash2, X } from "lucide-react";
 import { useParams, useRouter } from "next/navigation";
-import type { Choice, Exercise, Question } from "@/types";
+import type { Choice, Exercise, Question, QuestionType } from "@/types";
 import { db } from "@/lib/db";
 import { PageHeader } from "@/components/shared/ui";
 import { toast } from "sonner";
 
 type QuestionForm = {
+  questionType: QuestionType;
+  passage: string;
   questionText: string;
   explanation: string;
   choiceA: string;
@@ -18,6 +20,8 @@ type QuestionForm = {
   correctLabel: string;
 };
 const emptyForm: QuestionForm = {
+  questionType: "multiple-choice",
+  passage: "",
   questionText: "",
   explanation: "",
   choiceA: "",
@@ -71,6 +75,8 @@ export default function AdminExerciseDetail() {
     );
     setEditingId(question.id);
     setForm({
+      questionType: question.questionType,
+      passage: question.passage,
       questionText: question.questionText,
       explanation: question.explanation,
       choiceA:
@@ -92,6 +98,8 @@ export default function AdminExerciseDetail() {
     const questionId = editingId ?? crypto.randomUUID();
     if (editingId) {
       await db.questions.update(editingId, {
+        questionType: form.questionType,
+        passage: form.passage,
         questionText: form.questionText,
         explanation: form.explanation,
       });
@@ -101,8 +109,8 @@ export default function AdminExerciseDetail() {
         id: questionId,
         exerciseId: id,
         orderIndex: questions.length + 1,
-        questionType: "multiple-choice",
-        passage: "",
+        questionType: form.questionType,
+        passage: form.passage,
         questionText: form.questionText,
         audioUrl: "",
         imageUrl: "",
@@ -161,7 +169,17 @@ export default function AdminExerciseDetail() {
           <div className="card p-5" key={question.id}>
             <div className="flex items-start justify-between gap-4">
               <div>
-                <span className="tag">Câu {index + 1}</span>
+                <div className="flex flex-wrap gap-2">
+                  <span className="tag">Câu {index + 1}</span>
+                  <span className="tag">
+                    {questionTypeLabel(question.questionType)}
+                  </span>
+                </div>
+                {question.passage && (
+                  <p className="mt-3 max-w-4xl whitespace-pre-line rounded-xl bg-blue-50 p-4 text-sm leading-7 text-slate-700">
+                    {question.passage}
+                  </p>
+                )}
                 <h2 className="mt-3 font-bold">{question.questionText}</h2>
                 <div className="mt-3 grid gap-2 text-sm sm:grid-cols-2">
                   {choices
@@ -214,7 +232,7 @@ export default function AdminExerciseDetail() {
                   {editingId ? "Sửa câu hỏi" : "Thêm câu hỏi"}
                 </h2>
                 <p className="muted mt-1 text-sm">
-                  Tạo câu hỏi trắc nghiệm 4 lựa chọn.
+                  Tạo câu hỏi 4 lựa chọn kèm đoạn văn hoặc ngữ cảnh.
                 </p>
               </div>
               <button
@@ -226,6 +244,32 @@ export default function AdminExerciseDetail() {
               </button>
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
+              <label className="block text-sm font-semibold">
+                Loại câu hỏi
+                <select
+                  className="input mt-2"
+                  value={form.questionType}
+                  onChange={(event) =>
+                    update("questionType", event.target.value)
+                  }
+                >
+                  <option value="multiple-choice">Trắc nghiệm</option>
+                  <option value="fill-blank">Điền từ</option>
+                  <option value="cloze-passage">Đục lỗ đoạn văn</option>
+                  <option value="reading-comprehension">
+                    Đọc hiểu từ gạch chân
+                  </option>
+                </select>
+              </label>
+              <label className="block text-sm font-semibold sm:col-span-2">
+                Đoạn văn / ngữ cảnh
+                <textarea
+                  className="input mt-2 min-h-32 resize-y"
+                  value={form.passage}
+                  onChange={(event) => update("passage", event.target.value)}
+                  placeholder="Nhập đoạn văn dùng chung cho câu hỏi..."
+                />
+              </label>
               {(
                 [
                   ["questionText", "Nội dung câu hỏi"],
@@ -233,7 +277,6 @@ export default function AdminExerciseDetail() {
                   ["choiceB", "Đáp án B"],
                   ["choiceC", "Đáp án C"],
                   ["choiceD", "Đáp án D"],
-                  ["explanation", "Giải thích"],
                 ] as Array<[keyof QuestionForm, string]>
               ).map(([key, label]) => (
                 <label className="block text-sm font-semibold" key={key}>
@@ -246,6 +289,16 @@ export default function AdminExerciseDetail() {
                   />
                 </label>
               ))}
+              <label className="block text-sm font-semibold sm:col-span-2">
+                Giải thích đáp án
+                <textarea
+                  className="input mt-2 min-h-24 resize-y"
+                  value={form.explanation}
+                  onChange={(event) =>
+                    update("explanation", event.target.value)
+                  }
+                />
+              </label>
               <label className="block text-sm font-semibold">
                 Đáp án đúng
                 <select
@@ -270,4 +323,14 @@ export default function AdminExerciseDetail() {
       )}
     </div>
   );
+}
+
+function questionTypeLabel(type: QuestionType): string {
+  const labels: Record<QuestionType, string> = {
+    "multiple-choice": "Trắc nghiệm",
+    "fill-blank": "Điền từ",
+    "cloze-passage": "Đục lỗ đoạn văn",
+    "reading-comprehension": "Đọc hiểu từ gạch chân",
+  };
+  return labels[type];
 }

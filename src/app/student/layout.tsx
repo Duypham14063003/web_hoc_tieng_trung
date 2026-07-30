@@ -1,4 +1,4 @@
-import { AppShell } from "@/components/shared/AppShell";
+import { StudentPageShell } from "@/components/student/StudentPageShell";
 export default function Layout({ children }: { children: React.ReactNode }) {
-  return <AppShell role="student">{children}</AppShell>;
+  return <StudentPageShell>{children}</StudentPageShell>;
 }

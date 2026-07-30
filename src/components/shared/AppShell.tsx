@@ -7,7 +7,6 @@ import {
   ChevronRight,
   CircleUserRound,
   Crown,
-  GraduationCap,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -21,6 +20,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { clearSession, getSession } from "@/lib/auth";
 import { initializeDatabase } from "@/lib/db";
+import logo from "@/assets/logo.png";
 import type { Role, User } from "@/types";
 import {
   FeatureUnderDevelopmentDialog,
@@ -40,7 +40,6 @@ const adminNav = [
   ["Tổng quan", "/admin/dashboard", LayoutDashboard],
   ["Học viên", "/admin/students", Users],
   ["Khóa học", "/admin/courses", BookOpen],
-  ["Video bài học", "/admin/videos", Video],
   ["Flashcard", "/admin/flashcards", Layers3],
   ["Bài tập HSK", "/admin/exercises", CheckSquare],
   ["Kết quả học tập", "/admin/results", Brain],
@@ -70,10 +69,7 @@ export function AppShell({
       <div className="shell">
         <aside className={`sidebar ${open ? "open" : ""}`}>
           <div className="brand">
-            <span className="brand-mark">
-              <GraduationCap size={19} />
-            </span>
-            ChinesePro
+            <img className="brand-logo" src={logo.src} alt="Mingtian Laoshi" />
           </div>
           <div className="nav-label">
             Không gian {role === "admin" ? "quản trị" : "học tập"}

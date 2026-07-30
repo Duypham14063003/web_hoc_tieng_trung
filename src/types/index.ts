@@ -39,11 +39,19 @@ export interface Video {
   title: string;
   description: string;
   videoUrl: string;
+  videoBlob?: Blob;
   thumbnailUrl: string;
   duration: number;
   orderIndex: number;
   status: "active" | "draft";
   createdAt: string;
+}
+export interface CourseEnrollment {
+  id: string;
+  courseId: string;
+  studentId: string;
+  enrolledAt: string;
+  status: "active" | "completed";
 }
 export interface FlashcardSet {
   id: string;
@@ -70,9 +78,11 @@ export interface Flashcard {
   learnedCount: number;
   createdAt: string;
 }
-export type QuestionType = "multiple-choice" | "fill-blank";
+export type QuestionType =
+  "multiple-choice" | "fill-blank" | "cloze-passage" | "reading-comprehension";
 export interface Exercise {
   id: string;
+  courseId?: string;
   title: string;
   description: string;
   level: string;

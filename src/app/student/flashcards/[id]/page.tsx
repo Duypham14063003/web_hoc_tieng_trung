@@ -1,13 +1,14 @@
 "use client";
 
 import {
+  ArrowLeft,
   ChevronLeft,
   ChevronRight,
   Heart,
   RotateCcw,
   Volume2,
 } from "lucide-react";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import type { Flashcard } from "@/types";
 import { db } from "@/lib/db";
@@ -17,6 +18,7 @@ type StudyTab = "learn" | "review" | "quiz";
 
 export default function FlashcardStudy() {
   const { id } = useParams<{ id: string }>();
+  const router = useRouter();
   const [cards, setCards] = useState<Flashcard[]>([]);
   const [index, setIndex] = useState(0);
   const [flipped, setFlipped] = useState(false);
@@ -81,6 +83,12 @@ export default function FlashcardStudy() {
 
   return (
     <div className="page max-w-4xl">
+      <button
+        className="btn btn-ghost mb-4 pl-0"
+        onClick={() => router.push("/student/flashcards")}
+      >
+        <ArrowLeft size={16} /> Quay lại flashcard
+      </button>
       <div className="mb-7 flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold">Học flashcard</h1>
